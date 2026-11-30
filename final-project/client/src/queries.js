@@ -15,6 +15,31 @@ export const GET_ITEMS = gql`
         id
         name
       }
+      createdBy { id }
+    }
+  }
+`
+
+export const ME = gql`
+  query Me {
+    me { id email role }
+  }
+`
+
+export const LOGIN = gql`
+  mutation Login($email: String!, $password: String!) {
+    login(email: $email, password: $password) {
+      token
+      user { id email role }
+    }
+  }
+`
+
+export const REGISTER = gql`
+  mutation Register($email: String!, $password: String!) {
+    register(email: $email, password: $password) {
+      token
+      user { id email role }
     }
   }
 `
@@ -98,6 +123,7 @@ export const ADD_ITEM = gql`
         id
         name
       }
+      createdBy { id }
     }
   }
 `

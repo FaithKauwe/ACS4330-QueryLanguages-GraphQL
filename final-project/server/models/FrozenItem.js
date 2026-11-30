@@ -16,6 +16,7 @@ const frozenItemSchema = new mongoose.Schema({
     required: true,
     index: true,
   },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 })
 
 export default mongoose.model('FrozenItem', frozenItemSchema)

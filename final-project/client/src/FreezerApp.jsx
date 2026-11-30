@@ -8,9 +8,18 @@ import {
   ITEMS_BY_NAME,
   EXPIRING_SOON,
   ADD_ITEM,
-  DELETE_ITEM
+  DELETE_ITEM,
+  ME
 } from './queries'
+import Auth from './Auth.jsx'
 import './FreezerApp.css'
+
+function canToss(item, me) {
+  if (!me) return false
+  if (me.role === 'admin') return true
+  if (!item.createdBy) return true
+  return item.createdBy.id === me.id
+}
 
 function today() {
   return new Date().toISOString().slice(0, 10)
@@ -18,7 +27,7 @@ function today() {
 
 const CAT_PACK = ['#f4d35e', '#7dce82', '#6ec6ff', '#ff9f7a', '#d4a5ff', '#ffd166']
 
-function ItemTable({ items, onDelete, deleting }) {
+function ItemTable({ items, onDelete, deleting, me }) {
   if (!items.length) {
     return <p>Nothing in here.</p>
   }
@@ -45,6 +54,7 @@ function ItemTable({ items, onDelete, deleting }) {
             <td>{item.freezer?.name}</td>
             {onDelete ? (
               <td>
+                {canToss(item, me) ? (
                 <button
                   type="button"
                   disabled={deleting}
@@ -52,6 +62,7 @@ function ItemTable({ items, onDelete, deleting }) {
                 >
                   Eat / toss
                 </button>
+                ) : null}
               </td>
             ) : null}
           </tr>
@@ -75,6 +86,8 @@ function FreezerApp() {
   const [categoryFilter, setCategoryFilter] = useState(null)
 
   const itemsQuery = useQuery(GET_ITEMS)
+  const { data: meData } = useQuery(ME)
+  const me = meData?.me
   const categoriesQuery = useQuery(GET_CATEGORIES)
   const freezersQuery = useQuery(GET_FREEZERS)
 
@@ -107,6 +120,7 @@ function FreezerApp() {
                     id
                     name
                   }
+                  createdBy { id }
                 }
               `,
             })
@@ -180,6 +194,7 @@ function FreezerApp() {
               id: freezerId,
               name: freezer?.name ?? '',
             },
+            createdBy: me ? { __typename: 'User', id: me.id } : null,
           },
         },
       })
@@ -238,6 +253,7 @@ function FreezerApp() {
     <div className="FreezerApp">
       <h1>What’s in the freezer</h1>
       <p className="lede">Open the door, then pick a pack — that’s the menu, not the food.</p>
+      <Auth />
 
       {loading ? <p>Loading…</p> : null}
       {loadError ? (
@@ -302,6 +318,7 @@ function FreezerApp() {
                   <div className="shelf">
                     <div className="shelf-label">Change</div>
                     <div className="shelf-packs">
+                      {me ? (
                       <button
                         type="button"
                         className="pack action"
@@ -311,6 +328,10 @@ function FreezerApp() {
                         Add an item
                         <small>Opens a form</small>
                       </button>
+                      ) : (
+                        <p className="lede">Log in to add or toss packs.</p>
+                      )}
+                      {me ? (
                       <button
                         type="button"
                         className="pack action"
@@ -320,6 +341,7 @@ function FreezerApp() {
                         Use an item
                         <small>Eat / toss</small>
                       </button>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -400,6 +422,7 @@ function FreezerApp() {
             items={allItems}
             onDelete={handleDelete}
             deleting={deleteState.loading}
+            me={me}
           />
         </section>
       ) : null}

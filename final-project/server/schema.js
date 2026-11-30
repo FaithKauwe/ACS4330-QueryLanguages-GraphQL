@@ -1,4 +1,15 @@
 const typeDefs = `#graphql
+  type User {
+    id: ID!
+    email: String!
+    role: String!
+  }
+
+  type AuthPayload {
+    token: String!
+    user: User!
+  }
+
   type FrozenItem {
     id: ID!
     name: String!
@@ -6,6 +17,7 @@ const typeDefs = `#graphql
     weight: Float!
     category: Category!
     freezer: Freezer!
+    createdBy: User
   }
 
   type Category {
@@ -21,6 +33,7 @@ const typeDefs = `#graphql
   }
 
   type Query {
+    me: User
     items: [FrozenItem!]!
     item(id: ID!): FrozenItem
     itemsByName(search: String!): [FrozenItem!]!
@@ -32,6 +45,8 @@ const typeDefs = `#graphql
   }
 
   type Mutation {
+    register(email: String!, password: String!): AuthPayload!
+    login(email: String!, password: String!): AuthPayload!
     addItem(
       name: String!
       frozenOn: String!

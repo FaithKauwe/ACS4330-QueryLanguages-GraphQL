@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { gql } from '@apollo/client'
 import { useQuery, useMutation } from '@apollo/client/react'
-import { GET_PETS, ADD_PET, DELETE_PET, UPDATE_PET } from './queries.js'
+import { GET_PETS, ADD_PET, DELETE_PET, UPDATE_PET, ME } from './queries.js'
+import Auth from './Auth.jsx'
 
 function RenamePet({ pet, updatePet }) {
   const [name, setName] = useState(pet.name)
@@ -21,6 +22,8 @@ function RenamePet({ pet, updatePet }) {
 
 export default function App() {
   const { data, loading, error } = useQuery(GET_PETS)
+  const { data: meData } = useQuery(ME)
+  const me = meData?.me
   const [addPet, { error: addError }] = useMutation(ADD_PET, {
     update(cache, { data }) {
       if (!data?.addPet) return
@@ -34,6 +37,7 @@ export default function App() {
                   id
                   name
                   species
+                  createdBy { id }
                 }
               `,
             })
@@ -64,6 +68,9 @@ export default function App() {
             id: `temp-${Date.now()}`,
             name,
             species,
+            createdBy: me
+              ? { __typename: 'User', id: me.id }
+              : null,
           },
         },
       })
@@ -79,6 +86,7 @@ export default function App() {
   return (
     <main>
       <h1>Pets</h1>
+      <Auth />
       {addError && <p role="alert">Could not add pet: {addError.message}</p>}
       <form onSubmit={handleSubmit}>
         <input value={name} onChange={e => setName(e.target.value)} placeholder="Name" required />
@@ -95,7 +103,10 @@ export default function App() {
         {data.pets.map(pet => (
           <li key={pet.id} style={{ opacity: String(pet.id).startsWith('temp-') ? 0.5 : 1 }}>
             {pet.name} ({pet.species})
-            <RenamePet pet={pet} updatePet={updatePet} />
+            {me && (me.id === pet.createdBy?.id || me.role === 'admin') ? (
+              <RenamePet pet={pet} updatePet={updatePet} />
+            ) : null}
+            {me && (me.id === pet.createdBy?.id || me.role === 'admin') ? (
             <button
               type="button"
               onClick={() =>
@@ -107,6 +118,7 @@ export default function App() {
             >
               Delete
             </button>
+            ) : null}
           </li>
         ))}
       </ul>

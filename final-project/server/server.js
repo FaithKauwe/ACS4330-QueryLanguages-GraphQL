@@ -8,6 +8,8 @@ import seed from './seed.js'
 import FrozenItem from './models/FrozenItem.js'
 import Category from './models/Category.js'
 import Freezer from './models/Freezer.js'
+import User from './models/User.js'
+import { getUserFromToken } from './auth.js'
 
 await mongoose.connect(process.env.MONGO_URI)
 console.log('Connected to MongoDB')
@@ -19,7 +21,13 @@ const port = Number(process.env.PORT) || 4000
 
 const { url } = await startStandaloneServer(server, {
   listen: { port },
-  context: async () => ({ FrozenItem, Category, Freezer }),
+  context: async ({ req }) => ({
+    user: getUserFromToken(req.headers.authorization),
+    FrozenItem,
+    Category,
+    Freezer,
+    User,
+  }),
 })
 
 console.log(`Server ready at: ${url}`)
