@@ -324,3 +324,16 @@
   padding: 0.4rem 0.5rem;
   border-bottom: 1px solid #3a4450;
 }
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.page-label {
+  color: #9aa8b5;
+  font-size: 0.9rem;
+}

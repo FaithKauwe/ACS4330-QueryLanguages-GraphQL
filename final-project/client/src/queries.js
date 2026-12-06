@@ -1,21 +1,32 @@
 import { gql } from '@apollo/client'
 
 export const GET_ITEMS = gql`
-  query GetItems {
-    items {
-      id
-      name
-      frozenOn
-      weight
-      category {
-        id
-        name
+  query GetItems($first: Int, $after: String, $last: Int, $before: String) {
+    items(first: $first, after: $after, last: $last, before: $before) {
+      edges {
+        cursor
+        node {
+          id
+          name
+          frozenOn
+          weight
+          category {
+            id
+            name
+          }
+          freezer {
+            id
+            name
+          }
+          createdBy { id }
+        }
       }
-      freezer {
-        id
-        name
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
       }
-      createdBy { id }
     }
   }
 `
@@ -58,6 +69,41 @@ export const GET_FREEZERS = gql`
     freezers {
       id
       name
+    }
+  }
+`
+
+export const GET_CATEGORY_ITEMS = gql`
+  query GetCategoryItems($id: ID!, $first: Int, $after: String, $last: Int, $before: String) {
+    category(id: $id) {
+      id
+      name
+      items(first: $first, after: $after, last: $last, before: $before) {
+        edges {
+          cursor
+          node {
+            id
+            name
+            frozenOn
+            weight
+            category {
+              id
+              name
+            }
+            freezer {
+              id
+              name
+            }
+            createdBy { id }
+          }
+        }
+        pageInfo {
+          hasNextPage
+          hasPreviousPage
+          startCursor
+          endCursor
+        }
+      }
     }
   }
 `

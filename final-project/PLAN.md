@@ -65,3 +65,7 @@ Vaccinations-on-a-pet is a good embed: the child has no life outside the parent.
 ## GraphQL vs Mongo
 
 The API still looks like last term (`category: Category!`, not `categoryId`). The database stores IDs. Nested resolvers are the join, same as `Pet.shelter`.
+
+## Pagination (Week 4)
+
+We chose Relay-style **cursor pagination** (`first`/`after` and `last`/`before`, opaque base64 `_id` cursors, sorted by `_id`, max cap 10 per page) on `Query.items`, `Category.items`, and `Freezer.items`—even though offset pagination would be simpler for a single-user freezer—because cursors stay stable under inserts/deletes, use MongoDB’s `_id` index directly without scanning skipped rows, and give production-style Relay Connection practice.

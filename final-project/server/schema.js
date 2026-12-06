@@ -20,21 +20,39 @@ const typeDefs = `#graphql
     createdBy: User
   }
 
+  type PageInfo {
+    hasNextPage: Boolean!
+    hasPreviousPage: Boolean!
+    startCursor: String
+    endCursor: String
+  }
+
+  type FrozenItemEdge {
+    cursor: String!
+    node: FrozenItem!
+  }
+
+  # FIC is the wrapper object that contains all the data and metadata needed for pagination
+  type FrozenItemConnection {
+    edges: [FrozenItemEdge!]!
+    pageInfo: PageInfo!
+  }
+
   type Category {
     id: ID!
     name: String!
-    items: [FrozenItem!]!
+    items(first: Int, after: String, last: Int, before: String): FrozenItemConnection!
   }
 
   type Freezer {
     id: ID!
     name: String!
-    items: [FrozenItem!]!
+    items(first: Int, after: String, last: Int, before: String): FrozenItemConnection!
   }
 
   type Query {
     me: User
-    items: [FrozenItem!]!
+    items(first: Int, after: String, last: Int, before: String): FrozenItemConnection!
     item(id: ID!): FrozenItem
     itemsByName(search: String!): [FrozenItem!]!
     expiringSoon(months: Int!): [FrozenItem!]!

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Freezer: lists vs pages</title>
+  <style>
+    :root {
+      --bg: #f7f5f2;
+      --paper: #fff;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --line: #e7e5e4;
+      --accent: #1d4e4f;
+      --warn-bg: #fef3c7;
+      --info-bg: #ecfeff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    main {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    h1 { font-size: 1.75rem; margin: 0 0 8px; }
+    h2 { font-size: 1.2rem; margin: 36px 0 12px; }
+    h3 { font-size: 1rem; margin: 0 0 8px; }
+    p { margin: 0 0 12px; }
+    .lede { color: var(--muted); }
+    .note {
+      background: var(--info-bg);
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      margin: 16px 0 24px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .stat {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 14px;
+    }
+    .stat strong { display: block; font-size: 1.5rem; color: var(--accent); }
+    .stat span { font-size: 0.85rem; color: var(--muted); }
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--paper);
+      font-size: 0.9rem;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f5f5f4; }
+    .diagram {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 16px;
+      overflow-x: auto;
+      margin: 16px 0;
+    }
+    pre {
+      background: #1c1917;
+      color: #fafaf9;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .pill {
+      background: var(--warn-bg);
+      padding: 4px 10px;
+      font-size: 0.85rem;
+    }
+    .pill.neutral { background: #e7e5e4; }
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    code { font-size: 0.9em; }
+    .refs {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 20px;
+      align-items: center;
+    }
+    .box {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      padding: 10px 12px;
+    }
+    .box strong { display: block; }
+    .box span { font-size: 0.8rem; color: var(--muted); }
+    .targets { display: flex; flex-direction: column; gap: 10px; }
+    .arrow-col {
+      font-size: 0.8rem;
+      color: var(--accent);
+      text-align: right;
+    }
+    @media (max-width: 700px) {
+      .stats, .cards, .two, .refs { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Freezer: lists vs pages</h1>
+    <p class="lede">Working note for the pagination requirement. Open this file in a browser to see the formatted diagrams. Edit this HTML (or ask in Cursor) as the API changes. Turn this file in with the project.</p>
+
+    <div class="note">
+      <strong>Goal of this note.</strong>
+      Understand what a “list query” is in this app, and what “page” means for the spec — before we write pagination. Protein is a filter on FrozenItem, not its own collection/table.
+    </div>
+
+    <div class="stats">
+      <div class="stat"><strong>4</strong><span>Mongo collections/tables</span></div>
+      <div class="stat"><strong>8</strong><span>GraphQL Query fields</span></div>
+      <div class="stat"><strong>4</strong><span>Fields that return many FrozenItems (cursor-paged on items + nested)</span></div>
+    </div>
+
+    <h2>1. Current collections/tables (Mongo)</h2>
+    <p>One database named <code>freezer</code>. Four collections/tables. A pack row does not store a second copy of the category, freezer, or user. It stores <strong>IDs (refs)</strong> that point at those other tables (like a SQL foreign key).</p>
+
+    <div class="diagram">
+      <div class="refs">
+        <div class="box">
+          <strong>frozenitems</strong>
+          <span>the packs — categoryId, freezerId, createdBy (the refs)</span>
+        </div>
+        <div class="targets">
+          <div class="box"><strong>categories</strong><span>Protein, Vegetable, …</span></div>
+          <div class="box"><strong>freezers</strong><span>Kitchen, Garage</span></div>
+          <div class="box"><strong>users</strong><span>accounts (auth)</span></div>
+        </div>
+      </div>
+      <p class="lede" style="margin: 12px 0 0;">Arrows of meaning: each pack’s IDs point at one row in categories, freezers, and users.</p>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <h3>What we do: IDs (refs)</h3>
+        <p>A chicken pack might store <code>categoryId</code> = the Protein row’s id. Protein still lives once, in <code>categories</code>. Asking GraphQL for the category name is a follow-up lookup, not a copy sitting inside the pack.</p>
+      </div>
+      <div class="card">
+        <h3>What we do not do: embed</h3>
+        <p>Embed would mean stuffing the whole Protein object (name, id, …) inside every pack document. Then “rename Protein” would mean editing every pack. We are not doing that.</p>
+      </div>
+    </div>
+    <p class="lede">FrozenItem row: <code>name</code>, <code>frozenOn</code>, <code>weight</code>, <code>categoryId</code>, <code>freezerId</code>, <code>createdBy</code>. <code>Category.items</code> and <code>Freezer.items</code> are not stored arrays on those rows — nested resolvers run <code>FrozenItem.find</code>.</p>
+
+    <h2>2. GraphQL Query fields vs Mongo</h2>
+    <p>You do not have only one query. You have <strong>eight Query fields</strong>. Four of them return a list of FrozenItem. Those four are the list queries. Pagination has to land on at least one of them (or a new field that is still “items, in pages”).</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>GraphQL Query field</th>
+          <th>Returns</th>
+          <th>Typical Mongo</th>
+          <th>List of packs?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>items(first, after, last, before)</code></td>
+          <td><code>FrozenItemConnection!</code></td>
+          <td><code>frozenitems.find(...)</code> — paged by cursor (10 per page)</td>
+          <td>Yes — cursor-paged</td>
+        </tr>
+        <tr>
+          <td><code>item(id)</code></td>
+          <td><code>FrozenItem</code></td>
+          <td><code>frozenitems.findById</code></td>
+          <td>No — one document</td>
+        </tr>
+        <tr>
+          <td><code>itemsByName(search)</code></td>
+          <td><code>[FrozenItem!]!</code></td>
+          <td>find name regex</td>
+          <td>Yes — unpaged</td>
+        </tr>
+        <tr>
+          <td><code>expiringSoon(months)</code></td>
+          <td><code>[FrozenItem!]!</code></td>
+          <td>find <code>frozenOn</code> ≤ cutoff</td>
+          <td>Yes — unpaged</td>
+        </tr>
+        <tr>
+          <td><code>categories</code> / <code>category(id)</code></td>
+          <td>Category list / one</td>
+          <td><code>categories.find</code> / <code>findById</code></td>
+          <td>No (unless you also ask <code>items</code>)</td>
+        </tr>
+        <tr>
+          <td><code>freezers</code> / <code>freezer(id)</code></td>
+          <td>Freezer list / one</td>
+          <td><code>freezers.find</code> / <code>findById</code></td>
+          <td>No (unless you also ask <code>items</code>)</td>
+        </tr>
+        <tr>
+          <td><code>me</code></td>
+          <td><code>User</code></td>
+          <td><code>users.findById</code> from JWT</td>
+          <td>No</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Nested lists (same packs, different door)</h3>
+    <p>Nested fields <code>category.items</code> and <code>freezer.items</code> are not extra Query names. Each runs <code>FrozenItem.find</code> by <code>categoryId</code> or <code>freezerId</code>, using the same cursor connection shape as <code>Query.items</code>.</p>
+
+    <h2>3. API shape of the root <code>Query</code> (and connection types)</h2>
+    <div class="card">
+      <h3>Query — eight fields, one root</h3>
+      <p>One root type. Eight fields on it. <code>items</code> is a field, not the root. Nested <code>items</code> on Category and Freezer use the same connection shape.</p>
+      <pre><code>type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type FrozenItemEdge {
+  cursor: String!
+  node: FrozenItem!
+}
+
+type FrozenItemConnection {
+  edges: [FrozenItemEdge!]!
+  pageInfo: PageInfo!
+}
+
+type Query {
+  me: User
+  items(first: Int, after: String, last: Int, before: String): FrozenItemConnection!
+  item(id: ID!): FrozenItem
+  itemsByName(search: String!): [FrozenItem!]!
+  expiringSoon(months: Int!): [FrozenItem!]!
+  categories: [Category!]!
+  category(id: ID!): Category
+  freezers: [Freezer!]!
+  freezer(id: ID!): Freezer
+}
+
+type Category {
+  id: ID!
+  name: String!
+  items(first: Int, after: String, last: Int, before: String): FrozenItemConnection!
+}
+
+type Freezer {
+  id: ID!
+  name: String!
+  items(first: Int, after: String, last: Int, before: String): FrozenItemConnection!
+}</code></pre>
+      <div class="note" style="margin: 12px 0 0;">
+        <strong>Note on <code>type FrozenItemConnection</code>:</strong> the connection wrapper object is made up of <code>edges</code> and <code>pageInfo</code>, where each edge is a cursor/node pair and each node is one <code>FrozenItem</code> (one row/record from the <code>frozenitems</code> collection/table).
+      </div>
+    </div>
+
+    <h2>4. API shape of <code>items</code> (the main list)</h2>
+    <div class="card">
+      <h3>items(first, after, last, before)</h3>
+      <div class="note" style="margin: 12px 0;">
+        <strong>Terminology note:</strong> first, after, last, and before are arguments on the items field (inputs you pass inside items(...)), while edges, cursor, node, and pageInfo (hasNextPage, endCursor, hasPreviousPage, startCursor) are fields returned in the response.
+      </div>
+      <p>Example query shape:</p>
+      <pre><code>items(first: Int, after: String, last: Int, before: String) {
+  edges {
+    cursor
+    node {
+      id
+      name
+      frozenOn
+      weight
+      category { id name }
+      freezer { id name }
+      createdBy { id }
+    }
+  }
+  pageInfo {
+    hasNextPage
+    endCursor
+    hasPreviousPage
+    startCursor
+  }
+}</code></pre>
+    </div>
+
+    <h2>5. List query + page requirement (the bar)</h2>
+    <div class="two">
+      <div class="card">
+        <h3>List query</h3>
+        <p>A Query (or nested field) that returns many FrozenItems. Today that is <code>items</code>, <code>itemsByName</code>, <code>expiringSoon</code>, plus nested <code>Category.items</code> / <code>Freezer.items</code>. Protein is not its own query; it is items whose category is Protein.</p>
+      </div>
+      <div class="card">
+        <h3>Page</h3>
+        <p>The server returns only a chunk. The server also has a max so the client cannot ask for the whole collection/table. Spec: at least one such list.</p>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top: 20px;">
+      <strong>Decided.</strong> Page <code>items</code>, and also nested <code>category.items</code> / <code>freezer.items</code>. 10 items per page (with a server max cap). UI: Next arrow and Back arrow. Style: <strong>Cursor pagination (Relay-style)</strong> with forward (<code>first</code>, <code>after</code>) and backward (<code>last</code>, <code>before</code>) arguments so the server handles both directions.
+    </div>
+  </main>
+</body>
+</html>

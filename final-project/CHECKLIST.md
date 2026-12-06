@@ -1,212 +1,72 @@
-# Freezer project checklist
+# Freezer project — remaining work
 
-Check things off as you go. Tonight’s work is already marked done.
+Project only. Pets lesson challenges are skipped (Bernadette: tracker gets a checkmark, not GH challenge links).
 
-**Only one thing on port 4000 at a time.** If Sandbox looks like weather or Rick and Morty, you started the wrong folder.
+Mitchell: subscriptions are **not** required. “At least one of subscription *or* DataLoader” is treated as **stretch**, not a must.
 
----
+Tracker leftover: **Final Repo** (live URLs + repo when deployed).
 
-## Tonight (Oct 4) — done
-
-- [x] Lesson 9 Challenge 1 — `context.requestTime` on `lesson-03/server.js`
-- [x] Lesson 9 Challenge 2 — `x-client-name` header on the same weather server
-- [x] Project idea: freezer tracker (Kitchen + Garage)
-- [x] `final-project/PROPOSAL.md` written and pushed
-- [x] In-memory Apollo server in `final-project/server/` (schema, seed data, queries, mutations, nested category/freezer)
-- [x] Categories Fruit + Random; seed items peaches and white rice
-- [x] `npm install` in `final-project/server/`
+**Ports:** freezer API `4000` (later `/graphql`), client `5173`. Don’t run Pets on 4000 at the same time.
 
 ---
 
-## Manual testing (do this — recipe, not vibes)
+## Still required
 
-Do these in order. Each one: start server → browser → paste query → look at the result → stop the server (`Ctrl+C`) before the next.
+### Pagination (Advanced W4)
 
-### A. Weather context (Lesson 9 — confirm the logs)
+- [x] Paginate the **items** list (cursor/Relay on `items`, `Category.items`, `Freezer.items`), with a **capped** page size (10) and a stable `_id` sort
+- [x] Matching UI: Back / Next arrows (page controls)
+- [x] One sentence in `PLAN.md` on why that pagination style
 
-1. Terminal:
+### Express (needed to deploy — not subscriptions)
 
-```bash
-cd lesson-03
-npm start
-```
+- [ ] Switch freezer server to **Express**, GraphQL at `/graphql`
+- [ ] `process.env.PORT` (hosting will set this)
+- [ ] Client talks to that `/graphql` URL (not only `http://localhost:4000/`)
 
-2. Browser: http://localhost:4000
-3. Query editor, paste:
+### Deploy (Advanced W7)
 
-```graphql
-query {
-  getWeather(zip: 94122, units: imperial) {
-    temperature
-    description
-  }
-}
-```
+- [ ] Server hosted (Render, Railway, or similar)
+- [ ] Client hosted (Vercel, Netlify, or similar)
+- [ ] Atlas Network Access allows the host (`0.0.0.0/0` is typical for school)
+- [ ] Secrets only in the host dashboard — **never commit `.env`**
+- [ ] Client GraphQL URL from `VITE_…` env vars (not hardcoded localhost)
 
-4. Headers: name `x-client-name`, value `my-test-client`
-5. Run.
-6. **Look at the terminal**, not only the JSON. You want lines like `Request at:` (a timestamp) and `Client: my-test-client`.
-7. `Ctrl+C` to stop.
+### README + tracker
 
-### B. Freezer list (Class 10 MVP — the one that matters)
+- [ ] `final-project/README.md`: live client URL, live server URL, a **test account** (email + password), what’s done, how to run locally (example env names only)
+- [ ] Paste repo + live URL in the tracker (**Final Repo**)
 
-1. Terminal:
+### Presentation (10 min, deployed app, no slides)
 
-```bash
-cd final-project/server
-npm start
-```
-
-2. Browser: http://localhost:4000  
-   You should see queries named `items`, `item`, `freezers` — not `getWeather`.
-3. Paste:
-
-```graphql
-{
-  items {
-    name
-    frozenOn
-    weight
-    category {
-      name
-    }
-    freezer {
-      name
-    }
-  }
-}
-```
-
-4. Check: chicken thighs → Protein + Garage; peaches → Fruit + Kitchen; white rice → Random + Garage.
-5. Leave this server running for C–F below (same session).
-
-### C. Search
-
-```graphql
-{
-  itemsByName(search: "chicken") {
-    name
-    freezer {
-      name
-    }
-  }
-}
-```
-
-Expect chicken thighs in Garage.
-
-### D. Getting old (~6 months)
-
-```graphql
-{
-  expiringSoon(months: 6) {
-    name
-    frozenOn
-  }
-}
-```
-
-Expect older stuff (lasagna, maybe chicken thighs / white rice depending on today’s date). Ice cream and peas should usually not show.
-
-### E. Add something
-
-```graphql
-mutation {
-  addItem(
-    name: "broccoli"
-    frozenOn: "2026-10-01"
-    weight: 1
-    categoryId: "2"
-    freezerId: "1"
-  ) {
-    id
-    name
-    category {
-      name
-    }
-    freezer {
-      name
-    }
-  }
-}
-```
-
-Expect Vegetable + Kitchen.
-
-### F. Delete something
-
-Use the `id` from add (often `"7"` if you haven’t restarted). If you restarted, skip or add again first.
-
-```graphql
-mutation {
-  deleteItem(id: "7") {
-    name
-  }
-}
-```
-
-Then run `{ items { name } }` and broccoli should be gone.
-
-Restarting `npm start` resets the list to the seed data. That is normal.
+- [ ] Demo (3): register, log in, main freezer features
+- [ ] Schema (2): types, one relationship, one embed-vs-reference call
+- [ ] Deep-dive (3): auth **or** pagination (not subscriptions)
+- [ ] Reflection (2): what was hardest / what you’d change
 
 ---
 
-## Still to do (course project)
+## Stretch (skip unless extra time)
 
-### Class 10 — in-memory MVP
-
-- [x] Manual tests B–F above
-- [x] Push `final-project/server/`
-- [x] Mark tracker if they want an L10 check
-
-MongoDB is on the **course schedule** and listed as **stretch** on the project spec. Skip until/unless you have time or the instructor requires it.
-
-### Class 11 — React client
-
-- [x] Vite app in `final-project/client/`
-- [x] `ApolloProvider` pointing at http://localhost:4000/
-- [x] List items (category + freezer names)
-- [x] At least one query with **variables** (`useLazyQuery` or `useQuery`)
-- [x] Form or button that runs **addItem** or **deleteItem**
-- [x] Loading and error UI (no blank crash)
-- [ ] You: run the app and click through list / search / add / delete
-
-Two terminals again: `final-project/server` → 4000, `final-project/client` → 5173. Test in the **app**, not only Sandbox.
-
-### Class 12 — polish
-
-- [ ] Loading / error states feel okay
-- [ ] Search and/or expiring list on the page if time
-- [ ] Stretch only if required: Mongo, login, deploy, QR stickers
-
-### Class 13 — presentation (5 min, no slides)
-
-- [ ] Demo the app
-- [ ] Show the three types and one relationship (item → freezer)
-- [ ] Walk through one resolver (e.g. `FrozenItem.freezer`)
-- [ ] One thing that was annoying
-
-### Class 14 — submit
-
-- [ ] Everything in `final-project/`
-- [ ] Tracker: repo link (deploy URL only if you actually deployed)
+- [ ] GraphQL subscriptions
+- [ ] DataLoader on a nested resolver
+- [ ] Cursor/Relay pagination if you already shipped offset
+- [ ] QR stickers / scan in-out
+- [ ] Field-level email privacy
+- [ ] Pets W4–W6 challenges
 
 ---
 
-## Optional / later (not required for the spec)
+## Already done (short)
 
-- [ ] QR waterproof stickers + scan in/out (your real-life goal; not needed to pass)
-- [ ] MongoDB
-- [ ] Auth via context
-- [ ] Deploy
-- [ ] Subscriptions
+Last term: in-memory GraphQL freezer, React door/packs UI, proposal.
 
----
+This term:
 
-## If Sandbox is “wrong”
+- Mongo + Mongoose (`FrozenItem`, `Category`, `Freezer`); `categoryId` / `freezerId` **referenced**; nested resolvers; validation; `PLAN.md`
+- Apollo cache: add via `cache.modify`, delete via `evict`; **optimistic** add (and delete)
+- JWT `register` / `login` / `me`; hashed passwords; token on context
+- Add/delete require login; **ownership** on eat/toss (`createdBy`); UI hides those actions when logged out
+- Loading/error UI already in the client
 
-| You see | You started |
-|---|---|
-| `getWeather` | `lesson-03` |
-| `character` / Rick | `lesson-08` |
-| `items` / `freezers` | `final-project/server` — this is the one |
+Not done until the list at the top is: pagination, Express `/graphql`, deploy, README URLs, presentation.
