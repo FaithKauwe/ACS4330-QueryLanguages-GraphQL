@@ -20,9 +20,9 @@ Tracker leftover: **Final Repo** (live URLs + repo when deployed).
 
 ### Express (needed to deploy — not subscriptions)
 
-- [ ] Switch freezer server to **Express**, GraphQL at `/graphql`
-- [ ] `process.env.PORT` (hosting will set this)
-- [ ] Client talks to that `/graphql` URL (not only `http://localhost:4000/`)
+- [x] Switch freezer server to **Express**, GraphQL at `/graphql`
+- [x] `process.env.PORT` (hosting will set this)
+- [x] Client talks to that `/graphql` URL (not only `http://localhost:4000/`)
 
 ### Deploy (Advanced W7)
 
@@ -30,7 +30,7 @@ Tracker leftover: **Final Repo** (live URLs + repo when deployed).
 - [ ] Client hosted (Vercel, Netlify, or similar)
 - [ ] Atlas Network Access allows the host (`0.0.0.0/0` is typical for school)
 - [ ] Secrets only in the host dashboard — **never commit `.env`**
-- [ ] Client GraphQL URL from `VITE_…` env vars (not hardcoded localhost)
+- [x] Client GraphQL URL from `VITE_…` env vars (not hardcoded localhost)
 
 ### README + tracker
 
