@@ -1,12 +1,33 @@
 # Freezer tracker
 
-A small GraphQL + React app for what’s in my kitchen freezer and garage freezer: name, date it went in, weight, category, and which freezer.
+A GraphQL + React app for tracking what is in my kitchen freezer and garage freezer: item name, date frozen, weight, category, and which freezer it is in.
 
-Proposal: [PROPOSAL.md](PROPOSAL.md)
+Docs in this folder:
+- [PROPOSAL.md](PROPOSAL.md) — original project idea
+- [PLAN.md](PLAN.md) — MongoDB models, reference vs. embed choices, and why I picked cursor pagination
+- [LIST-QUERY-AND-PAGINATION.md](LIST-QUERY-AND-PAGINATION.md) (and [LIST-QUERY-AND-PAGINATION.html](LIST-QUERY-AND-PAGINATION.html)) — table setup, GraphQL vs. Mongo queries, and cursor pagination shape notes
 
-Needs **Node 18+**. Use **two terminals**. Only one Apollo server should use port **4000**.
+## What is built
 
-## 1. Start the API
+- **MongoDB Atlas + Mongoose:** four collections/tables (`frozenitems`, `categories`, `freezers`, `users`). `FrozenItem` stores ID references (`categoryId`, `freezerId`, `createdBy`) instead of embedding copies. First run seeds categories, freezers, and 19 real freezer items if the database is empty.
+- **Auth + ownership:** JWT `register`, `login`, and `me` with hashed passwords (`bcrypt`). Anyone can view and page through items. Adding or deleting items requires logging in, and deleting checks ownership (`createdBy`) or admin role.
+- **Apollo cache + optimistic UI:** `addItem` updates the cached connection via `cache.modify` / `writeFragment`, and `deleteItem` removes the edge and evicts the item from `InMemoryCache`, so adds and deletes show up right away and roll back if the server rejects them.
+- **Relay-style cursor pagination:** `Query.items`, `Category.items`, and `Freezer.items` return a `FrozenItemConnection` (`edges` + `pageInfo`) sorted by `_id`, capped at 10 items per page, using opaque base64 cursors, `first`/`after` for the Next arrow, `last`/`before` for the Back arrow, and `BAD_USER_INPUT` errors for invalid argument combinations or malformed cursors.
+
+## Setup (run locally)
+
+Needs **Node 20+**. Use **two terminals**. Only one Apollo server can run on port **4000** at a time (do not run the Pets server at the same time).
+
+### 1. Add server environment variables
+
+Create `final-project/server/.env` (do not commit this file):
+
+```env
+MONGO_URI=your_mongodb_atlas_connection_string
+JWT_SECRET=any_long_random_string
+```
+
+### 2. Start the API
 
 ```bash
 cd final-project/server
@@ -14,13 +35,11 @@ npm install
 npm start
 ```
 
-You should see something like `Server ready at: http://localhost:4000/`
+You should see `Connected to MongoDB` and `Server ready at: http://localhost:4000/`. Apollo Sandbox is at `http://localhost:4000/` if you want to run GraphQL queries by hand.
 
-Apollo Sandbox is at [http://localhost:4000](http://localhost:4000) if you want to run queries by hand.
+### 3. Start the React app
 
-## 2. Start the React app
-
-In a **second** terminal:
+In a second terminal:
 
 ```bash
 cd final-project/client
@@ -28,23 +47,29 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) (or whatever Local URL Vite prints).
+Open [http://localhost:5173](http://localhost:5173) (or the local URL Vite prints).
 
 ## How to use it
 
 1. Click the freezer **door** to open it.
-2. The Pyrex tubs are **actions**, not the food:
-   - **See what’s in there** — full list (search on that page)
-   - **See protein / vegetable / …** — filter by category
-   - **Use these soon** — items frozen about 6 months or longer
-   - **Add an item** — form (includes kitchen vs garage)
-   - **Use an item** — eat / toss (deletes from the in-memory list)
+2. The Pyrex tubs are actions:
+   - **See what’s in there** — full paginated list (10 items per page with **← Back** and **Next →** arrows) plus name search
+   - **See protein / vegetable / …** — server-paginated list for one category (`Category.items`)
+   - **Use these soon** — items frozen 6 months or longer
+   - **Add an item** — add a pack to Kitchen or Garage (requires login)
+   - **Use an item** — paginated list with **Eat / toss** buttons to delete items from MongoDB (requires login; only shows for items you own or seeded items without an owner)
 3. **Back to the freezer** returns to the door.
 
-Data lives in MongoDB (Atlas). Restarting the server keeps items. First run seeds categories, Kitchen/Garage, and a few sample packs if the database is empty. Put `MONGO_URI` in `server/.env` and do not commit that file. Pets and freezer cannot both use port 4000 at once.
+### Test account
 
-## If something doesn’t load
+Register any account from the **Register** button at the top of the app (any email + password of at least 8 characters, for example `demo@freezer.test` / `freezer123`) to test adding and deleting items.
 
-- Port 4000 already in use: stop the other lesson server (`Ctrl+C`), then start `final-project/server` again.
-- The React page says it can’t reach the server: the API isn’t running, or it isn’t the freezer server (you’d see `getWeather` in Sandbox instead of `items`).
-- `npm start` / `npm run dev` fails with no `package.json`: you need to be inside `final-project/server` or `final-project/client`, not `final-project/` itself.
+## Deployment status
+
+The production code prep lives on the `deployment-prep` branch (Express 5 mounted at `/graphql`, `process.env.PORT`, `CLIENT_ORIGIN` CORS config, `node server.js` start script, and `VITE_GRAPHQL_HTTP` in the React client), and MongoDB Atlas Network Access was configured for hosting. Live deployment was skipped because GitHub sign-in/auth loops blocked account access across Render, Railway, and Vercel.
+
+## If something does not load
+
+- **Port 4000 already in use:** stop any other running server (`Ctrl+C`), then start `final-project/server` again.
+- **Client cannot reach the server:** make sure `final-project/server` is running on port 4000 and not the Pets server.
+- **`npm start` / `npm run dev` says no `package.json`:** run those commands inside `final-project/server` or `final-project/client`, not inside `final-project/`.
